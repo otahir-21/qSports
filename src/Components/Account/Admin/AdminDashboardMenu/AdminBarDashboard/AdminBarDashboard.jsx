@@ -4,25 +4,97 @@ import "./AdminBarDashboard.scss"
 import { useEffect, useState } from "react"
 import { useAuth } from "../../../../../Context/AuthContext"
 import { IoClose } from "react-icons/io5"
-import { useNavigate } from "react-router-dom"
 import { startDeleteClub, startFeatureClub, startUpdateClub } from "../../../../../Actions/clubsAndBarsActions"
 import PhoneInput from "react-phone-input-2"
 import { dubaiCities } from "../../../../../DataSet/dubaiCities"
-import { RiDeleteBin5Fill } from "react-icons/ri"
 import { FaSearchLocation } from "react-icons/fa"
+import { RiDeleteBin5Fill } from "react-icons/ri"
+import { validateEmail } from "../../../../../Utils/emailValidation"
 
 export default function AdminBarDashboard() {
     const dispatch = useDispatch()
     const { setAlertMessage, setAlertMessageColor } = useAuth()
     const allBars = useSelector((state) => {
-        return state.clubsAndBars.data?.filter(ele => ele.clubType === "Bar")
-            // .filter((ele => !ele.isDeleted))
+        return state.clubsAndBars.data.filter(ele => ele.clubType === "Bar")
     })
-    const [ currentBarID, setCurrentBarID ] = useState("")
-    const [ currentBar, setCurrentBar ] = useState("")
-    const [ isLoading, setIsLoading ] = useState(false)
-    const [ featuredBarID, setFeaturedBarID ] = useState(false)
-    const [ openEditBarSection, setOpenEditBarSection ] = useState(false)
+    const [searchBy, setSearchBy] = useState("")
+    const [sortBy, setSortBy] = useState("")
+    const [showNo, setShowNo] = useState(6)
+    const [currentPage, setCurrentPage] = useState(1);
+    const [currentBar, setCurrentBar] = useState("")
+    const [currentBarID, setCurrentBarID] = useState("")
+    const [featuredBarID, setFeaturedBarID] = useState("")
+    const [openEditBarSection, setOpenEditBarSection] = useState(false)
+    const [formErrors, setFormErrors] = useState("")
+    const [isLoading, setIsLoading] = useState(false)
+    const [locationType, setlocationType] = useState("")
+
+    const getProcessedBars = () => {
+        // Apply category and price filters
+        let filteredArray = allBars.filter((ele) => {
+            if (!ele.name.toLowerCase().includes(searchBy)) {
+                return false; // If city filter does not match, exclude this item
+            }
+            return true; // Include the item if it passes the filters
+        });
+        
+        // Sort the array based on selected sort criteria
+        if (sortBy === "FeaturedClub") {
+            filteredArray = filteredArray.filter(ele => ele.isFeaturedClub === true);
+        } else {
+            filteredArray = filteredArray.sort((a, b) => {
+                if (sortBy === "Name") {
+                    return a.name.localeCompare(b.name);
+                } else if (sortBy === "City") {
+                    return a.city.localeCompare(b.city);
+                } else if (sortBy === "RegisteredDate") {
+                    return new Date(b.createdAt) - new Date(a.createdAt);
+                }
+                return 0; // No sorting
+            });
+        }
+    
+        // Slice the array for pagination
+        const startIndex = (currentPage - 1) * showNo;
+        const endIndex = startIndex + showNo;
+        return filteredArray.slice(startIndex, endIndex);
+    };
+    
+    const totalFilteredItems = allBars.filter((ele) => {
+        if (!ele.name.toLowerCase().includes(searchBy)) {
+            return false; // If city filter does not match, exclude this item
+        }
+        if (sortBy === "FeaturedClub" && ele.isFeaturedClub !== true) {
+            return false;
+        }
+        return true; // Include the item if it passes the filters
+    }).length;
+    
+    const totalPages = Math.ceil(totalFilteredItems / showNo);
+    
+    const pageNumbers = [];
+    for (let i = 1; i <= totalPages; i++) {
+        pageNumbers.push(i);
+    }
+    
+    const handleShow = (e) => {
+        setShowNo(Number(e.target.value));
+        setCurrentPage(1); // Reset to first page when showNo changes
+    };
+    
+    // Handle Prev and Next clicks
+    const handlePrev = () => {
+        setCurrentPage((prev) => (prev > 1 ? prev - 1 : prev));
+    };
+    
+    const handleNext = () => {
+        setCurrentPage((prev) => (prev < totalPages ? prev + 1 : prev));
+    };
+    
+    // Handle clicking a specific page number
+    const handlePageClick = (page) => {
+        setCurrentPage(page);
+    };
 
     // console.log(allBars)
 
@@ -70,7 +142,7 @@ export default function AdminBarDashboard() {
                 setCurrentBar(club);
             }
         }
-    }, [currentBarID]);
+    }, [currentBarID, allBars]);
 
     // console.log(currentBar)
 
@@ -120,7 +192,7 @@ export default function AdminBarDashboard() {
                 });
             }
         }
-    }, [featuredBarID]);
+    }, [featuredBarID, allBars]);
 
     // console.log(formData)
     
@@ -138,23 +210,9 @@ export default function AdminBarDashboard() {
 
             dispatch(startFeatureClub(newFormData, setAlertMessage, setAlertMessageColor));
         }
-    }, [formData]);
+    }, [formData, dispatch, setAlertMessage, setAlertMessageColor]);
 
     // console.log()
-
-    // console.log(form.services)
-
-    const [locationType, setlocationType] = useState()
-
-    // console.log(form.longitude)
-    // console.log(form.latitude)
-    
-    // console.log(form.pictureGallery)
-
-    const [formErrors, setFormErrors] = useState("")
-    const [serverErrors, setServerErrors] = useState("")
-
-    const errors = {}
 
     function convertTo24HourFormat(time12h) {
         const [time, modifier] = time12h.split(" ");
@@ -171,7 +229,7 @@ export default function AdminBarDashboard() {
     }
     
 
-    const validateErrors = () => {
+    const validateErrors = (errors) => {
         if(form?.name?.trim()?.length === 0){
             errors.name = "Name is Required"
         }
@@ -190,8 +248,10 @@ export default function AdminBarDashboard() {
         if(!form?.image){
             errors.image = "Image is Required"
         }
-        if(form?.emailAddress?.trim()?.length === 0){
-            errors.emailAddress = "Email Address is Required"
+        // Use the new email validation
+        const emailValidation = validateEmail(form?.emailAddress);
+        if (!emailValidation.isValid) {
+            errors.emailAddress = emailValidation.error;
         }
         if(form?.phoneNo?.trim()?.length === 0){
             errors.phoneNo = "Phone Number is Required"
@@ -252,16 +312,6 @@ export default function AdminBarDashboard() {
             errors.services = "Services are Required"
         }
     }
-    validateErrors()
-
-    const formatDate = (isoDate) => {
-        if (!isoDate) return "";  // Handle empty cases
-        const date = new Date(isoDate);
-        const day = String(date.getDate()).padStart(2, "0");
-        const month = String(date.getMonth() + 1).padStart(2, "0"); // Month starts from 0
-        const year = date.getFullYear();
-        return `${year}-${month}-${day}`;
-    };
 
     const formatDateDDMMYYYY = (isoDate) => {
         if (!isoDate) return "";  // Handle empty cases
@@ -345,6 +395,11 @@ export default function AdminBarDashboard() {
     };
 
     // console.log(currentBar)
+
+    const handleClear = () => {
+        setSearchBy("")
+        setSortBy("")
+    }
 
     const handleChange = (e) => {
         const {name} = e.target;
@@ -776,110 +831,92 @@ export default function AdminBarDashboard() {
 
     const handleFormSubmit = async (e) => {
         e.preventDefault()
-        // console.log(form)
-        // const formData = { ...form }
-
-        const formData = new FormData();
         
-        for (let key in form) {
-            if (!["image", "pictureGallery", "socialMedialinks", "services"].includes(key)) {
-                formData.append(key, form[key]);
-            }
-        }
-
-        formData.append("image", form.image); 
-
-        // Ensure each item in pictureGallery is a File object
-        if (form.pictureGallery.length > 0) {
-            form.pictureGallery.forEach((file, index) => {
-                if (file instanceof File) {  // ✅ Check if it's a File
-                    formData.append("pictureGallery", file);
-                } 
-                // else {
-                //     console.error(`Invalid file at index ${index}:`, file);
-                // }
-            });
-        }
-
-        form.socialMedialinks.forEach((item, index) => {
-            formData.append(`socialMedialinks[${index}][name]`, item.name);
-            formData.append(`socialMedialinks[${index}][icon]`, item.icon);
-            formData.append(`socialMedialinks[${index}][link]`, item.link);
-        });
-
-        form.services.forEach((item, index) => {
-            formData.append(`services[${index}][name]`, item.name);
-            formData.append(`services[${index}][icon]`, item.icon);
-            formData.append(`services[${index}][description]`, item.description);
-        });
-
-        // for (let [key, value] of formData.entries()) {
-        //     console.log(`${key}:`, value);
-        // }
-
-        // console.log("PictureGallery:", form.pictureGallery);
-        // form.pictureGallery.forEach((file, index) => {
-        //     console.log(`Index ${index}:`, file);
-        // });
-
-        // formData.append("latitude", form.latitude || "");
-        // formData.append("longitude", form.longitude || "");
-
-        // console.log(formData.get("latitude"));
-        // console.log(formData.get("longitude"));
-
+        // Run validation first
+        const errors = {}
+        validateErrors(errors)
+        
         if(Object.keys(errors).length === 0) {
-            if (currentBar) {
-                formData.append("_id", currentBar._id);
-                // console.log("for update, formData", form);
-                // const updatedForm = { ...form, _id: currentBar._id }
-                // console.log("for update, formData", formData);
-                dispatch(startUpdateClub(formData, setAlertMessage, setAlertMessageColor));
-            } 
-            // else {
-            //     console.log("for create, formData", formData);
-            //     dispatch(startCreateClub(formData, setAlertMessage, setAlertMessageColor));
-            // }
-            setOpenEditBarSection(false)
-            setFormErrors("")
-            setCurrentBarID("")
-            setCurrentBar("")
-            // console.log(formErrors)
-            setForm({
-                name: "",
-                clubType: "",
-                city: "",
-                contactPerson: "",
-                slogan: "",
-                image: "",
-                emailAddress: "",
-                phoneNo: "",
-                webSite: "",
-                experience: "",
-                address: "",
-                location: "",
-                city: "",
-                introductionObjtv: "",
-                openTime: "",
-                closeTime: "",
-                happyHrRates: "",
-                normalHrRates: "",
-                description: "",
-                history: "",
-                youtubevideo: "",
-                experience: 0,
-                pictureGallery: [],
-                socialMedialinks: [
-                    { name: "Facebook", icon: "<FaFacebook />", link: "" },
-                    { name: "Instagram", icon: "<RiInstagramFill />", link: "" },
-                ],
-                services: []
-            })
+            try {
+                const formData = new FormData();
+                
+                for (let key in form) {
+                    if (!["image", "pictureGallery", "socialMedialinks", "services"].includes(key)) {
+                        formData.append(key, form[key]);
+                    }
+                }
+
+                formData.append("image", form.image); 
+
+                // Ensure each item in pictureGallery is a File object
+                if (form.pictureGallery.length > 0) {
+                    form.pictureGallery.forEach((file, index) => {
+                        if (file instanceof File) {  // ✅ Check if it's a File
+                            formData.append("pictureGallery", file);
+                        } 
+                    });
+                }
+
+                form.socialMedialinks.forEach((item, index) => {
+                    formData.append(`socialMedialinks[${index}][name]`, item.name);
+                    formData.append(`socialMedialinks[${index}][icon]`, item.icon);
+                    formData.append(`socialMedialinks[${index}][link]`, item.link);
+                });
+
+                form.services.forEach((item, index) => {
+                    formData.append(`services[${index}][name]`, item.name);
+                    formData.append(`services[${index}][icon]`, item.icon);
+                    formData.append(`services[${index}][description]`, item.description);
+                });
+
+                if (currentBar) {
+                    formData.append("_id", currentBar._id);
+                    dispatch(startUpdateClub(formData, setAlertMessage, setAlertMessageColor));
+                } 
+
+                setOpenEditBarSection(false)
+                setFormErrors("")
+                setCurrentBarID("")
+                setCurrentBar("")
+                
+                setForm({
+                    name: "",
+                    contactPerson: "",
+                    clubType: "",
+                    city: "",
+                    slogan: "",
+                    image: "",
+                    emailAddress: "",
+                    phoneNo: "",
+                    webSite: "",
+                    experience: "",
+                    address: "",
+                    latitude: "",
+                    longitude: "",
+                    introductionObjtv: "",
+                    openTime: "",
+                    closeTime: "",
+                    happyHrRates: "",
+                    normalHrRates: "",
+                    description: "",
+                    history: "",
+                    youtubevideo: "",
+                    pictureGallery: [],
+                    socialMedialinks: [
+                        { name: "Facebook", icon: "<FaFacebook />", link: "" },
+                        { name: "Instagram", icon: "<RiInstagramFill />", link: "" },
+                    ],
+                    services: []
+                })
+            } catch (error) {
+                console.error("Form submission error:", error);
+                setAlertMessage("An error occurred while submitting the form")
+                setAlertMessageColor("red")
+            }
         } else {
             setAlertMessage("Fill All the Field Values")
             setAlertMessageColor("red")
             setFormErrors(errors)
-            // console.log(formErrors)
         } 
     }
 
@@ -895,13 +932,53 @@ export default function AdminBarDashboard() {
 
     return (
         <section className="admin-bar-dashboard-container">
+            <div className="header-controls">                
+                <div className="search-div">
+                    <div className="form-group">
+                        <input type="text" className="form-control" value={searchBy} onChange={(e) => {setSearchBy(e.target.value)}} placeholder="Seacrh by Name"/>
+                    </div>
+                    <div className="search-btn" onClick={() => {handleClear()}}>
+                        <IoClose />
+                    </div>
+                </div>
+                <div className="product_filters">
+                    <div className="sort-show">
+                        <label for="sort-select">Sort:</label>
+                        <div className="sort-select-div">
+                            <select id="sort-select filter" 
+                            value={sortBy} onChange={(e) => {setSortBy(e.target.value)}}
+                            >
+                                <option value="">Default</option>
+                                <option value="Name">Name</option>
+                                <option value="City">City</option>
+                                <option value="RegisteredDate">Registered Date</option>
+                                <option value="FeaturedClub">Featured Club</option>
+
+                            </select>
+                        </div>
+                    </div>
+                    <div className="sort-show">
+                        <label for="show-select">Show:</label>
+                        <div className="sort-select-div">
+                            <select id="show-select" 
+                            value={showNo} onChange={(e) => {handleShow(e)}}
+                            >
+                                <option value={allBars.length}>All</option>
+                                <option value="6">6</option>
+                                <option value="12">12</option>
+                                <option value="24">24</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div id="bar-dashboard" className="admin-bar-dashboard">
                 <div className="dashborad-heading">
                     <h1 className='dashborad-main-heading'>All Bars</h1>
                     <hr className="dashborad-hr-1"/><hr className="dashborad-hr-2"/>
                     {/* <h3 className="dashborad-second-heading">{currentBar?.name}</h3> */}
                 </div>
-                {allBars.length > 0 ? (
+                {getProcessedBars().length > 0 ? (
                     <table className="recent-orders__table">
                         <thead>
                         <tr>
@@ -916,7 +993,7 @@ export default function AdminBarDashboard() {
                         </tr>
                         </thead>
                         <tbody>
-                        {allBars?.map((ele, index) => (
+                        {getProcessedBars()?.map((ele, index) => (
                             <tr key={ele?._id}>
                                 <td>{ele?.name}</td>
                                 <td>{ele?.city}</td>
@@ -945,8 +1022,39 @@ export default function AdminBarDashboard() {
                         </tbody>
                     </table>
                 ) : (
-                    <p>No Event Found, Create new Event</p>
+                    <p>No Bar Found, Create new Bar</p>
                 )}
+            </div>
+            <div className="footer-controls">
+                <div className="footer-pagination">
+                    <span
+                        disabled={currentPage === 1}
+                        className={`prev ${currentPage === 1 ? "disabled" : ""}`}
+                        onClick={handlePrev}
+                    >
+                        ❮
+                    </span>
+                    {pageNumbers.map((page) => (
+                        <span
+                            key={page}
+                            className={`page-number ${page === currentPage ? "active" : ""}`}
+                            onClick={() => handlePageClick(page)}
+                        >
+                            {page}
+                        </span>
+                    ))}
+                    <span
+                        disabled={currentPage === totalPages}
+                        className={`next ${currentPage === totalPages ? "disabled" : ""}`}
+                        onClick={handleNext}
+                    >
+                        ❯
+                    </span>
+                </div>
+                <div className="footer-details">
+                    Showing {(currentPage - 1) * showNo + 1}-
+                    {Math.min(currentPage * showNo, totalFilteredItems)} of {totalFilteredItems} Clubs and Bars
+                </div>
             </div>
             {openEditBarSection &&
                 <section id="edit-bar" className="edit-bar-section">

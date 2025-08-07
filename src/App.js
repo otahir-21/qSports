@@ -2,7 +2,6 @@ import { Fragment, useEffect, useState } from "react";
 import { Route, Routes } from "react-router-dom";
 import { useAuth } from "./Context/AuthContext";
 import { useDispatch } from "react-redux";
-import axios from "axios";
 
 import Header from "./Components/Common/Header/Header";
 import HomePage from "./Pages/HomePage";
@@ -30,6 +29,7 @@ import AdminAccountPage from "./Pages/AdminAccountPage";
 import { startGetAllUsers } from "./Actions/usersAction";
 import PageNotFound from "./Components/Common/PageNotFound/PageNotFound";
 import { startGetApprovalClubList } from "./Actions/clubApprovalActions";
+import Register from "./Components/Account/Register/Register";
 
 export default function App() {
     const {user, handleLogin, searchFilters, searchNearByFilters} = useAuth()
@@ -62,7 +62,7 @@ export default function App() {
         dispatch(startGetAllProfile())
         dispatch(startGetAllEvents())
         dispatch(startGetAllQuotes())
-    }, [user?.userType, dispatch, searchFilters, searchNearByFilters])
+    }, [user?.userType, dispatch, searchFilters, searchNearByFilters, handleLogin])
 
     // console.log(searchFilters)
     // console.log(searchNearByFilters)
@@ -72,7 +72,6 @@ export default function App() {
             <Header myTournamentButton={myTournamentButton} handleMyTournamentClick={handleMyTournamentClick}/>
             <Routes>
                 <Route path="/" element={<HomePage/>} />
-                <Route path="*" element={<PageNotFound/>} />
                 <Route path="/about-us" element={<AboutUsPage/>} />
                 <Route path="/clubs" element={<ClubsPage/>} />
                 <Route path="/bars" element={<BarsPage/>} />
@@ -93,12 +92,14 @@ export default function App() {
                     </PrivateRoutes>
                 } />
                 <Route path="/login" element={<Login />} />
+                <Route path="/register" element={<Register />} /> 
                 <Route path="/user-register" element={<UserRegister />} />  
                 <Route path="/club-register" element={<ClubBarRegister/>} />
                 <Route path="/clubs/:clubName" element={<ClubBarDetailPage/>} />
                 <Route path="events/:eventName" element={<EventDetailPage/>} />
                 <Route path="/contact-us" element={<ContactUsPage/>}/>
                 <Route path="/unauthorized" element={<UnAuthorized />}/>
+                <Route path="*" element={<PageNotFound/>} />
             </Routes>
             <Footer/>
         </Fragment>

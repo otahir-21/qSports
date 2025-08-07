@@ -220,7 +220,7 @@ export default function Bars() {
                         >
                             {dubaiCities.map((city) => (
                                 <li key={city}>
-                                    <input
+                                    {/* <input
                                         type="checkbox"
                                         value={searchCity}
                                         checked={searchCity === city}
@@ -230,7 +230,14 @@ export default function Bars() {
                                             setSearchCity(city)
                                         }}
                                     />
-                                    <span>{city}</span>
+                                    <span>{city}</span> */}
+                                    <span
+                                    className={searchCity === city ? "active" : ""}
+                                    onClick={() => {
+                                        setSearchFiltersValues({...searchFilterValues, city: city})
+                                        handleSearchFilters(searchFilterValues)
+                                        setSearchCity(city)
+                                    }}>{city}</span>
                                 </li>
                             ))}                    
                             {/* <li>
@@ -378,7 +385,7 @@ export default function Bars() {
                                         </div>
                                         <div className="right">
                                             <p className="price">AED {ele.normalHrRates}</p>
-                                            <button>Book Now</button>
+                                            <a href={`tel:${ele?.phoneNo}`}><button>Book Now</button></a>
                                             {/* <ImEnlarge /> */}
                                         </div>
                                     </div>

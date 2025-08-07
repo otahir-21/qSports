@@ -52,16 +52,6 @@
                 gap: 20px;
                 align-items: center;
                 cursor: pointer;
-
-                .call-us {
-                    color: #333;
-                    transition: .5s;
-
-                    span:hover {
-                        color: #fff;
-                        transition: .5s;
-                    }
-                }
                 
                 .social {
                     display: flex;
@@ -109,22 +99,26 @@
             align-items: center;
             gap: 5px;
             font-size: 14px;
-            font-weight: 500;
+            font-weight: 600;
             color: #999;
             cursor: pointer;
+
+            .call-us {
+                transition: .5s;
+
+                span:hover {
+                    color: #fff;
+                    transition: .5s;
+                }
+            }
 
             ul {
                 display: flex;
                 align-items: center;
                 gap: 20px;
 
-                li:hover {
+                .contact-us:hover {
                     color: #fff;
-                }
-
-                span {
-                    color: #fff;
-                    font-weight: 700;
                 }
     
                 img {
@@ -231,9 +225,10 @@
                     .login {
                         display: flex;
                         flex-direction: column;
+                        // align-items: center;
 
                         span {
-                            font-size: 12px;
+                            font-size: 10px;
                         }
                     }
                     svg {
@@ -258,11 +253,121 @@
                     list-style: none;
                     // border-radius: 5px;
                     box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
-                    // margin-left: -70px;
+                    margin-left: -150px;
                     z-index: 10;
 
                     h1 {
                         font-size: 18px;
+                    }
+
+                    // After login dialog specific styles
+                    &.after-login-dialog {
+                        width: 320px;
+                        padding: 0;
+                        border-radius: 12px;
+                        overflow: hidden;
+                        box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+
+                        .user-profile-header {
+                            display: flex;
+                            align-items: center;
+                            gap: 15px;
+                            padding: 25px 20px;
+                            background: linear-gradient(135deg, #fe6b00 0%, #ff8c42 100%);
+                            color: white;
+
+                            .user-avatar {
+                                display: flex;
+                                align-items: center;
+                                justify-content: center;
+                                width: 50px;
+                                height: 50px;
+                                background: rgba(255, 255, 255, 0.2);
+                                border-radius: 50%;
+                                backdrop-filter: blur(10px);
+
+                                svg {
+                                    color: white;
+                                }
+                            }
+
+                            .user-info {
+                                flex: 1;
+
+                                h2 {
+                                    font-size: 18px;
+                                    font-weight: 600;
+                                    margin: 0 0 4px 0;
+                                    color: white;
+                                }
+
+                                p {
+                                    font-size: 14px;
+                                    margin: 0;
+                                    opacity: 0.9;
+                                    color: white;
+                                }
+                            }
+                        }
+
+                        .navigation-menu {
+                            padding: 20px 0;
+                            background: white;
+
+                            .nav-item {
+                                padding: 12px 20px;
+                                cursor: pointer;
+                                font-size: 15px;
+                                font-weight: 500;
+                                color: #333;
+                                transition: all 0.3s ease;
+                                border-left: 3px solid transparent;
+
+                                &:hover {
+                                    background: #f8f9fa;
+                                    color: #fe6b00;
+                                    border-left-color: #fe6b00;
+                                }
+
+                                &.active {
+                                    background: #fff5f0;
+                                    color: #fe6b00;
+                                    border-left-color: #fe6b00;
+                                    font-weight: 600;
+                                }
+                            }
+                        }
+
+                        .logout-section {
+                            padding: 20px;
+                            background: #f8f9fa;
+                            border-top: 1px solid #e9ecef;
+
+                            .logout-btn {
+                                width: 100%;
+                                padding: 12px 20px;
+                                background: #fe6b00;
+                                color: white;
+                                border: none;
+                                border-radius: 8px;
+                                font-size: 16px;
+                                font-weight: 600;
+                                cursor: pointer;
+                                transition: all 0.3s ease;
+                                text-transform: uppercase;
+                                letter-spacing: 0.5px;
+
+                                &:hover {
+                                    background: #e55a00;
+                                    transform: translateY(-1px);
+                                    box-shadow: 0 4px 12px rgba(254, 107, 0, 0.3);
+                                }
+
+                                &:active {
+                                    transform: translateY(0);
+                                }
+                            }
+                        }
                     }
 
                     form {
@@ -814,6 +919,95 @@
         //      }
         // }
     }
+}
+
+.login-dashboard.after-login-dialog {
+  width: 240px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  overflow: hidden;
+  margin-left: -120px;
+}
+
+.dialog-profile-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 16px 16px 12px 16px;
+}
+.dialog-user-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f5f5f5;
+  border-radius: 50%;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+}
+.dialog-user-icon svg {
+  width: 16px;
+  height: 16px;
+  color: #888;
+}
+.dialog-user-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: #333;
+  margin-left: 0;
+}
+.dialog-divider {
+  height: 1px;
+  background: #e8e8e8;
+  width: 100%;
+  margin: 0;
+}
+.dialog-nav-list {
+  display: flex;
+  flex-direction: column;
+  padding: 8px 0;
+}
+.dialog-nav-item {
+  padding: 8px 16px;
+  font-size: 14px;
+  color: #333;
+  cursor: pointer;
+  transition: color 0.2s;
+  text-align: left;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.dialog-nav-item.active,
+.dialog-nav-item:hover {
+  color: #fe6b00;
+  font-weight: 500;
+}
+.dialog-logout-row {
+  padding: 8px 16px 16px 16px;
+  display: flex;
+  justify-content: flex-start;
+}
+.dialog-logout-btn {
+  width: 100%;
+  background: #fe6b00;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 10px 0;
+  cursor: pointer;
+  transition: background 0.2s;
+  margin-top: 0;
+  text-transform: none;
+}
+.dialog-logout-btn:hover {
+  background: #e55a00;
 }
 
 @media (max-width: 1400px) {

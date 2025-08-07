@@ -29,6 +29,75 @@ export default function AdminQuotesDashboard() {
         releaseDate: "",
     })
 
+    const [searchBy, setSearchBy] = useState("")
+    const [sortBy, setSortBy] = useState("")
+    const [showNo, setShowNo] = useState(6)
+    const [currentPage, setCurrentPage] = useState(1);
+
+    const getProcessedClubs = () => {
+        // Apply category and price filters
+        let filteredArray = allQuotes.filter((ele) => {
+            if (!ele.author.toLowerCase().includes(searchBy)) {
+                return false; // If city filter does not match, exclude this item
+            }
+            return true; // Include the item if it passes the filters
+        });
+        
+        // Sort the array based on selected sort criteria
+
+        filteredArray = filteredArray.sort((a, b) => {
+            if (sortBy === "ReleaseDate") {
+                return new Date(b.releaseDate) - new Date(a.releaseDate);
+            } else if (sortBy === "CreatedDate") {
+                return new Date(b.createdAt) - new Date(a.createdAt);
+            }
+            return 0; // No sorting
+        });
+    
+        // Slice the array for pagination
+        const startIndex = (currentPage - 1) * showNo;
+        const endIndex = startIndex + showNo;
+        return filteredArray.slice(startIndex, endIndex);
+    };
+    
+    const totalFilteredItems = allQuotes.filter((ele) => {
+        if (!ele.author.toLowerCase().includes(searchBy)) {
+            return false; // If city filter does not match, exclude this item
+        }
+        return true; // Include the item if it passes the filters
+    }).length;
+    
+    const totalPages = Math.ceil(totalFilteredItems / showNo);
+    
+    const pageNumbers = [];
+    for (let i = 1; i <= totalPages; i++) {
+        pageNumbers.push(i);
+    }
+    
+    const handleShow = (e) => {
+        setShowNo(Number(e.target.value));
+        setCurrentPage(1); // Reset to first page when showNo changes
+    };
+    
+    // Handle Prev and Next clicks
+    const handlePrev = () => {
+        setCurrentPage((prev) => (prev > 1 ? prev - 1 : prev));
+    };
+    
+    const handleNext = () => {
+        setCurrentPage((prev) => (prev < totalPages ? prev + 1 : prev));
+    };
+    
+    // Handle clicking a specific page number
+    const handlePageClick = (page) => {
+        setCurrentPage(page);
+    };
+
+    const handleClear = () => {
+        setSearchBy("")
+        setSortBy("")
+    }
+
     useEffect(() => {
         if(currentQuoteID) {
             setCurrentQuote(allQuotes.find(ele => ele._id === currentQuoteID))
@@ -139,6 +208,44 @@ export default function AdminQuotesDashboard() {
 
     return (
         <section className="admin-quotes-dashboard-container">
+            <div className="header-controls">                
+                <div className="search-div">
+                    <div className="form-group">
+                        <input type="text" className="form-control" value={searchBy} onChange={(e) => {setSearchBy(e.target.value)}} placeholder="Seacrh by Name"/>
+                    </div>
+                    <div className="search-btn" onClick={() => {handleClear()}}>
+                        <IoClose />
+                    </div>
+                </div>
+                <div className="product_filters">
+                    <div className="sort-show">
+                        <label for="sort-select">Sort:</label>
+                        <div className="sort-select-div">
+                            <select id="sort-select filter" 
+                            value={sortBy} onChange={(e) => {setSortBy(e.target.value)}}
+                            >
+                                <option value="">Default</option>
+                                <option value="CreatedDate">Created Date</option>
+                                <option value="ReleaseDate">Release Date</option>
+
+                            </select>
+                        </div>
+                    </div>
+                    <div className="sort-show">
+                        <label for="show-select">Show:</label>
+                        <div className="sort-select-div">
+                            <select id="show-select" 
+                            value={showNo} onChange={(e) => {handleShow(e)}}
+                            >
+                                <option value={allQuotes.length}>All</option>
+                                <option value="6">6</option>
+                                <option value="12">12</option>
+                                <option value="24">24</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div id="quotes-dashboard" className="admin-quotes-dashboard">
                 <div className="dashborad-heading-div">
                     <div className="dashborad-heading">
@@ -159,7 +266,7 @@ export default function AdminQuotesDashboard() {
                     }}>Create a New Quote</button></a>
                 </div>
                 
-                {allQuotes.length > 0 ? (
+                {getProcessedClubs().length > 0 ? (
                     <table className="recent-orders__table">
                         <thead>
                         <tr>
@@ -171,7 +278,7 @@ export default function AdminQuotesDashboard() {
                         </tr>
                         </thead>
                         <tbody>
-                        {allQuotes?.map((ele, index) => (
+                        {getProcessedClubs()?.map((ele, index) => (
                             <tr key={ele?._id}>
                                 <td>{ele?.quote}</td>
                                 <td>{ele?.author}</td>
@@ -194,8 +301,39 @@ export default function AdminQuotesDashboard() {
                         </tbody>
                     </table>
                 ) : (
-                    <p>No Event Found, Create new Event</p>
+                    <p>No Quotes Found, Create a new Quote</p>
                 )}
+            </div>
+            <div className="footer-controls">
+                <div className="footer-pagination">
+                    <span
+                        disabled={currentPage === 1}
+                        className={`prev ${currentPage === 1 ? "disabled" : ""}`}
+                        onClick={handlePrev}
+                    >
+                        ❮
+                    </span>
+                    {pageNumbers.map((page) => (
+                        <span
+                            key={page}
+                            className={`page-number ${page === currentPage ? "active" : ""}`}
+                            onClick={() => handlePageClick(page)}
+                        >
+                            {page}
+                        </span>
+                    ))}
+                    <span
+                        disabled={currentPage === totalPages}
+                        className={`next ${currentPage === totalPages ? "disabled" : ""}`}
+                        onClick={handleNext}
+                    >
+                        ❯
+                    </span>
+                </div>
+                <div className="footer-details">
+                    Showing {(currentPage - 1) * showNo + 1}-
+                    {Math.min(currentPage * showNo, totalFilteredItems)} of {totalFilteredItems} Clubs and Bars
+                </div>
             </div>
             {openAddQuoteSection &&
                 <section id="add-quotes" className="add-quotes-section">

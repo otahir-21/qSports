@@ -10,6 +10,7 @@ import PhoneInput from "react-phone-input-2"
 import { dubaiCities } from "../../../../../DataSet/dubaiCities"
 import { RiDeleteBin5Fill } from "react-icons/ri"
 import { FaSearchLocation } from "react-icons/fa"
+import { validateEmail } from "../../../../../Utils/emailValidation"
 
 export default function AdminClubDashboard() {
     const dispatch = useDispatch()
@@ -23,6 +24,78 @@ export default function AdminClubDashboard() {
     const [ isLoading, setIsLoading ] = useState(false)
     const [ featuredClubID, setFeaturedClubID ] = useState(false)
     const [ openEditClubSection, setOpenEditClubSection ] = useState(false)
+
+    const [searchBy, setSearchBy] = useState("")
+    const [sortBy, setSortBy] = useState("")
+    const [showNo, setShowNo] = useState(6)
+    const [currentPage, setCurrentPage] = useState(1);
+
+    const getProcessedClubs = () => {
+        // Apply category and price filters
+        let filteredArray = allClubs.filter((ele) => {
+            if (!ele.name.toLowerCase().includes(searchBy)) {
+                return false; // If city filter does not match, exclude this item
+            }
+            return true; // Include the item if it passes the filters
+        });
+        
+        // Sort the array based on selected sort criteria
+        if (sortBy === "FeaturedClub") {
+            filteredArray = filteredArray.filter(ele => ele.isFeaturedClub === true);
+        } else {
+            filteredArray = filteredArray.sort((a, b) => {
+                if (sortBy === "Name") {
+                    return a.name.localeCompare(b.name);
+                } else if (sortBy === "City") {
+                    return a.city.localeCompare(b.city);
+                } else if (sortBy === "RegisteredDate") {
+                    return new Date(b.createdAt) - new Date(a.createdAt);
+                }
+                return 0; // No sorting
+            });
+        }
+    
+        // Slice the array for pagination
+        const startIndex = (currentPage - 1) * showNo;
+        const endIndex = startIndex + showNo;
+        return filteredArray.slice(startIndex, endIndex);
+    };
+    
+    const totalFilteredItems = allClubs.filter((ele) => {
+        if (!ele.name.toLowerCase().includes(searchBy)) {
+            return false; // If city filter does not match, exclude this item
+        }
+        if (sortBy === "FeaturedClub" && ele.isFeaturedClub !== true) {
+            return false;
+        }
+        return true; // Include the item if it passes the filters
+    }).length;
+    
+    const totalPages = Math.ceil(totalFilteredItems / showNo);
+    
+    const pageNumbers = [];
+    for (let i = 1; i <= totalPages; i++) {
+        pageNumbers.push(i);
+    }
+    
+    const handleShow = (e) => {
+        setShowNo(Number(e.target.value));
+        setCurrentPage(1); // Reset to first page when showNo changes
+    };
+    
+    // Handle Prev and Next clicks
+    const handlePrev = () => {
+        setCurrentPage((prev) => (prev > 1 ? prev - 1 : prev));
+    };
+    
+    const handleNext = () => {
+        setCurrentPage((prev) => (prev < totalPages ? prev + 1 : prev));
+    };
+    
+    // Handle clicking a specific page number
+    const handlePageClick = (page) => {
+        setCurrentPage(page);
+    };
 
     // console.log(allClubs)
 
@@ -191,8 +264,9 @@ export default function AdminClubDashboard() {
         if(!form?.image){
             errors.image = "Image is Required"
         }
-        if(form?.emailAddress?.trim()?.length === 0){
-            errors.emailAddress = "Email Address is Required"
+        const emailValidation = validateEmail(form?.emailAddress);
+        if (!emailValidation.isValid) {
+            errors.emailAddress = emailValidation.error;
         }
         if(form?.phoneNo?.trim()?.length === 0){
             errors.phoneNo = "Phone Number is Required"
@@ -344,6 +418,11 @@ export default function AdminClubDashboard() {
         "Coffees": "<RiDrinksFill />",
         "Desserts": "<LuDessert />",
     };
+
+    const handleClear = () => {
+        setSearchBy("")
+        setSortBy("")
+    }
 
     // console.log(currentClub)
 
@@ -896,13 +975,53 @@ export default function AdminClubDashboard() {
 
     return (
         <section className="admin-club-dashboard-container">
+            <div className="header-controls">                
+                <div className="search-div">
+                    <div className="form-group">
+                        <input type="text" className="form-control" value={searchBy} onChange={(e) => {setSearchBy(e.target.value)}} placeholder="Seacrh by Name"/>
+                    </div>
+                    <div className="search-btn" onClick={() => {handleClear()}}>
+                        <IoClose />
+                    </div>
+                </div>
+                <div className="product_filters">
+                    <div className="sort-show">
+                        <label for="sort-select">Sort:</label>
+                        <div className="sort-select-div">
+                            <select id="sort-select filter" 
+                            value={sortBy} onChange={(e) => {setSortBy(e.target.value)}}
+                            >
+                                <option value="">Default</option>
+                                <option value="Name">Name</option>
+                                <option value="City">City</option>
+                                <option value="RegisteredDate">Registered Date</option>
+                                <option value="FeaturedClub">Featured Club</option>
+
+                            </select>
+                        </div>
+                    </div>
+                    <div className="sort-show">
+                        <label for="show-select">Show:</label>
+                        <div className="sort-select-div">
+                            <select id="show-select" 
+                            value={showNo} onChange={(e) => {handleShow(e)}}
+                            >
+                                <option value={allClubs.length}>All</option>
+                                <option value="6">6</option>
+                                <option value="12">12</option>
+                                <option value="24">24</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div id="club-dashboard" className="admin-club-dashboard">
                 <div className="dashborad-heading">
                     <h1 className='dashborad-main-heading'>All Clubs</h1>
                     <hr className="dashborad-hr-1"/><hr className="dashborad-hr-2"/>
                     {/* <h3 className="dashborad-second-heading">{currentClub?.name}</h3> */}
                 </div>
-                {allClubs.length > 0 ? (
+                {getProcessedClubs().length > 0 ? (
                     <table className="recent-orders__table">
                         <thead>
                         <tr>
@@ -917,7 +1036,7 @@ export default function AdminClubDashboard() {
                         </tr>
                         </thead>
                         <tbody>
-                        {allClubs?.map((ele, index) => (
+                        {getProcessedClubs()?.map((ele, index) => (
                             <tr key={ele?._id}>
                                 <td>{ele?.name}</td>
                                 <td>{ele?.city}</td>
@@ -946,8 +1065,39 @@ export default function AdminClubDashboard() {
                         </tbody>
                     </table>
                 ) : (
-                    <p>No Event Found, Create new Event</p>
+                    <p>No Club Found, Create new Club</p>
                 )}
+            </div>
+            <div className="footer-controls">
+                <div className="footer-pagination">
+                    <span
+                        disabled={currentPage === 1}
+                        className={`prev ${currentPage === 1 ? "disabled" : ""}`}
+                        onClick={handlePrev}
+                    >
+                        ❮
+                    </span>
+                    {pageNumbers.map((page) => (
+                        <span
+                            key={page}
+                            className={`page-number ${page === currentPage ? "active" : ""}`}
+                            onClick={() => handlePageClick(page)}
+                        >
+                            {page}
+                        </span>
+                    ))}
+                    <span
+                        disabled={currentPage === totalPages}
+                        className={`next ${currentPage === totalPages ? "disabled" : ""}`}
+                        onClick={handleNext}
+                    >
+                        ❯
+                    </span>
+                </div>
+                <div className="footer-details">
+                    Showing {(currentPage - 1) * showNo + 1}-
+                    {Math.min(currentPage * showNo, totalFilteredItems)} of {totalFilteredItems} Clubs and Bars
+                </div>
             </div>
             {openEditClubSection &&
                 <section id="edit-club" className="edit-club-section">

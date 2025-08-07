@@ -8,6 +8,7 @@ import { useNavigate } from "react-router-dom"
 import { backendApi } from "../../../../Apis/api"
 import { startCreateUser } from "../../../../Actions/usersAction"
 import { useDispatch } from "react-redux"
+import { validateEmail } from "../../../../Utils/emailValidation"
 
 export default function UserRegister() {
     const navigate = useNavigate()
@@ -39,8 +40,9 @@ export default function UserRegister() {
         // if(form.userName.trim().length === 0){
         //     errors.userName = "Username is Required"
         // }
-        if(form.email.trim().length === 0){
-            errors.email = "Email is Required"
+        const emailValidation = validateEmail(form.email);
+        if (!emailValidation.isValid) {
+            errors.email = emailValidation.error;
         }
         if(form.password.trim().length === 0){
             errors.password = "Password is Required"

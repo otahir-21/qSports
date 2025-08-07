@@ -29,6 +29,7 @@ export const AuthProvider = ({ children }) => {
 
     const handleLogout = () => {
         setUser(null)
+        localStorage.removeItem("token")
     }
 
     const handleOpenUserDashboard = () => {

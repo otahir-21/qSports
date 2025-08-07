@@ -17,6 +17,79 @@ export default function AdminEventDashboard() {
 
     // console.log(allEvents)
 
+    const [searchBy, setSearchBy] = useState("")
+    const [sortBy, setSortBy] = useState("")
+    const [showNo, setShowNo] = useState(6)
+    const [currentPage, setCurrentPage] = useState(1);
+
+    const getProcessedEvents = () => {
+        // Apply category and price filters
+        let filteredArray = allEvents.filter((ele) => {
+            if (!ele.EventName.toLowerCase().includes(searchBy)) {
+                return false; // If city filter does not match, exclude this item
+            }
+            return true; // Include the item if it passes the filters
+        });
+        
+        // Sort the array based on selected sort criteria
+        filteredArray = filteredArray.sort((a, b) => {
+            if (sortBy === "Name") {
+                return a.EventName.localeCompare(b.EventName);
+            } else if (sortBy === "EventType") {
+                return a.EventType.localeCompare(b.EventType);
+            } else if (sortBy === "StartDate") {
+                return new Date(b.StartingDate) - new Date(a.StartingDate);
+            } else if (sortBy === "Fees") {
+                return new Date(a.EnrollmentFee) - new Date(b.EnrollmentFee);
+            }
+
+            return 0; // No sorting
+        });
+    
+        // Slice the array for pagination
+        const startIndex = (currentPage - 1) * showNo;
+        const endIndex = startIndex + showNo;
+        return filteredArray.slice(startIndex, endIndex);
+    };
+    
+    const totalFilteredItems = allEvents.filter((ele) => {
+        if (!ele.EventName.toLowerCase().includes(searchBy)) {
+            return false; // If city filter does not match, exclude this item
+        }
+        return true; // Include the item if it passes the filters
+    }).length;
+    
+    const totalPages = Math.ceil(totalFilteredItems / showNo);
+    
+    const pageNumbers = [];
+    for (let i = 1; i <= totalPages; i++) {
+        pageNumbers.push(i);
+    }
+    
+    const handleShow = (e) => {
+        setShowNo(Number(e.target.value));
+        setCurrentPage(1); // Reset to first page when showNo changes
+    };
+    
+    // Handle Prev and Next clicks
+    const handlePrev = () => {
+        setCurrentPage((prev) => (prev > 1 ? prev - 1 : prev));
+    };
+    
+    const handleNext = () => {
+        setCurrentPage((prev) => (prev < totalPages ? prev + 1 : prev));
+    };
+    
+    // Handle clicking a specific page number
+    const handlePageClick = (page) => {
+        setCurrentPage(page);
+    };
+
+    const handleClear = () => {
+        setSearchBy("")
+        setSortBy("")
+    }
+
     const [openEditEventSection, setOpenEditEventSection] = useState(false)
     const [ currentEventID, setCurrentEventID ] = useState("")
     const [ currentEvent, setCurrentEvent ] = useState("")
@@ -226,13 +299,53 @@ export default function AdminEventDashboard() {
 
     return (
         <section className="admin-event-dashboard-container">
+            <div className="header-controls">                
+                <div className="search-div">
+                    <div className="form-group">
+                        <input type="text" className="form-control" value={searchBy} onChange={(e) => {setSearchBy(e.target.value)}} placeholder="Seacrh by Name"/>
+                    </div>
+                    <div className="search-btn" onClick={() => {handleClear()}}>
+                        <IoClose />
+                    </div>
+                </div>
+                <div className="product_filters">
+                    <div className="sort-show">
+                        <label for="sort-select">Sort:</label>
+                        <div className="sort-select-div">
+                            <select id="sort-select filter" 
+                            value={sortBy} onChange={(e) => {setSortBy(e.target.value)}}
+                            >
+                                <option value="">Default</option>
+                                <option value="Name">Event Name</option>
+                                <option value="EventType">Event Type</option>
+                                <option value="StartDate">Start Date</option>
+                                <option value="Fees">Event Fees</option>
+
+                            </select>
+                        </div>
+                    </div>
+                    <div className="sort-show">
+                        <label for="show-select">Show:</label>
+                        <div className="sort-select-div">
+                            <select id="show-select" 
+                            value={showNo} onChange={(e) => {handleShow(e)}}
+                            >
+                                <option value={allEvents.length}>All</option>
+                                <option value="6">6</option>
+                                <option value="12">12</option>
+                                <option value="24">24</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+            </div>
             <div id="event-dashboard" className="admin-event-dashboard">
                 <div className="dashborad-heading">
                     <h1 className='dashborad-main-heading'>All Events</h1>
                     <hr className="dashborad-hr-1"/><hr className="dashborad-hr-2"/>
                     {/* <h3 className="dashborad-second-heading">{clubAndBar?.name}</h3> */}
                 </div>
-                {allEvents.length > 0 ? (
+                {getProcessedEvents().length > 0 ? (
                     <table className="recent-orders__table">
                         <thead>
                         <tr>
@@ -245,7 +358,7 @@ export default function AdminEventDashboard() {
                         </tr>
                         </thead>
                         <tbody>
-                        {allEvents?.map((ele, index) => (
+                        {getProcessedEvents()?.map((ele, index) => (
                             <tr key={ele?._id}>
                                 <td>{ele?.EventName}</td>
                                 <td>{formatDateDDMMYYYY(ele?.StartingDate)}</td>
@@ -274,6 +387,37 @@ export default function AdminEventDashboard() {
                 ) : (
                     <p>No Event Found, Create new Event</p>
                 )}
+            </div>
+            <div className="footer-controls">
+                <div className="footer-pagination">
+                    <span
+                        disabled={currentPage === 1}
+                        className={`prev ${currentPage === 1 ? "disabled" : ""}`}
+                        onClick={handlePrev}
+                    >
+                        ❮
+                    </span>
+                    {pageNumbers.map((page) => (
+                        <span
+                            key={page}
+                            className={`page-number ${page === currentPage ? "active" : ""}`}
+                            onClick={() => handlePageClick(page)}
+                        >
+                            {page}
+                        </span>
+                    ))}
+                    <span
+                        disabled={currentPage === totalPages}
+                        className={`next ${currentPage === totalPages ? "disabled" : ""}`}
+                        onClick={handleNext}
+                    >
+                        ❯
+                    </span>
+                </div>
+                <div className="footer-details">
+                    Showing {(currentPage - 1) * showNo + 1}-
+                    {Math.min(currentPage * showNo, totalFilteredItems)} of {totalFilteredItems} Clubs and Bars
+                </div>
             </div>
             {openEditEventSection &&
                 <section id="edit-event" className="edit-event-section">

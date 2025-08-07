@@ -4,6 +4,7 @@ import { useState } from "react"
 import { useAuth } from "../../../Context/AuthContext"
 import axios from "axios"
 import { backendApi } from "../../../Apis/api"
+import { validateEmail } from "../../../Utils/emailValidation"
 
 export default function Login() {
     const {handleLogin, setAlertMessage, setAlertMessageColor} = useAuth()
@@ -20,9 +21,12 @@ export default function Login() {
     const errors = {}
 
     const validateErrors = () => {
-        if(form.email.trim().length === 0){
-            errors.email = "Username is Required"
+        // Use the new email validation
+        const emailValidation = validateEmail(form.email);
+        if (!emailValidation.isValid) {
+            errors.email = emailValidation.error;
         }
+        
         if(form.password.trim().length === 0){
             errors.password = "Password is Required"
         }
@@ -106,19 +110,26 @@ export default function Login() {
                     <form className="form-table" onSubmit={handleSubmit}>
                         <div className="form-group">
                             <label className="form-label" htmlFor="username">Username/Email</label>
-                            <input type="text" className="form-control" id="username" value={form.email} onChange={(e) => {setForm({ ...form, email: e.target.value })}} placeholder="Enter your Username"/>
+                            <input type="text" className="form-control" id="username" value={form.email} onChange={(e) => {setForm({ ...form, email: e.target.value })}} 
+                            // placeholder="Enter your Username"
+                            />
                             {formErrors.email && <span className="from-errors">{formErrors.email}</span>}
                         </div>
                         <div className="form-group">
                             <label className="form-label" htmlFor="password">Password</label>
-                            <input type="password" className="form-control" id="password" value={form.password} onChange={(e) => {setForm({ ...form, password: e.target.value })}} placeholder="Enter your Password"/>
+                            <input type="password" className="form-control" id="password" value={form.password} onChange={(e) => {setForm({ ...form, password: e.target.value })}} 
+                            // placeholder="Enter your Password"
+                            />
                             {formErrors.password && <span className="from-errors">{formErrors.password}</span>}
                             {serverErrors && <span className="from-errors">{serverErrors}</span>}
                         </div>
                         <button type="submit" className="register-btn">Login</button>
                     </form>
                 </div>
-                <div className="login-link"><p>Don't Have an Account?</p> <a style={{}} href="/user-register"> User Register,</a> <a href="/club-register">Club Register</a></div>
+                <div className="login-link"><p>Don't Have an Account?</p> 
+                {/* <a href="/user-register"> User Register,</a> <a href="/club-register">Club Register</a> */}
+                <a href="/register">Register</a>
+                </div>
             </div>
         </section>
     )

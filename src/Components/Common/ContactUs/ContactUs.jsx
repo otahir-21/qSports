@@ -2,6 +2,10 @@ import { useState } from "react"
 import "./ContactUs.scss"
 import PhoneInput from "react-phone-input-2"
 import { useAuth } from "../../../Context/AuthContext"
+import { MdEmail, MdOutlinePlace, MdPhone } from "react-icons/md"
+import axios from "axios"
+import { backendApi } from "../../../Apis/api"
+import { validateEmail } from "../../../Utils/emailValidation"
 // const access_key = "f65ef0eb-57aa-45ba-91f7-aaf00dfe46ee" Testing(Sinan)
 const access_key = "8c3419f9-7126-43fe-8ce2-bda8f8e0e373" // Qsports
 
@@ -23,15 +27,16 @@ export default function ContactUs() {
         if(form.name.trim().length === 0) {
             errors.name = "Name is required"
         }
-        if(form.email.trim().length === 0) {
-            errors.email = "Email is required"
+        const emailValidation = validateEmail(form.email);
+        if (!emailValidation.isValid) {
+            errors.email = emailValidation.error;
         }
         if(phone.trim().length === 0){
             errors.phone = "Phone No is Required"
         }
-        // if(form.description.trim().length === 0){
-        //     errors.description = "Description is Required"
-        // }
+        if(form.description.trim().length === 0) {
+            errors.description = "Description is required"
+        }
     }
     validateErrors()
 

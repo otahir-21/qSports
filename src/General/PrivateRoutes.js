@@ -3,17 +3,18 @@ import { useAuth } from "../Context/AuthContext";
 
 export default function PrivateRoutes({ children, permittedRoles }) {
     const { user } = useAuth()
-    // if(!(localStorage.getItem("token"))) {
+    // Check if user is still loading
     if(!user && localStorage.getItem("token")) {
         return <p>Loading...</p>
     }
 
-    if(!user) {
-        return <Navigate to="/"/>
+    // If no user and no token, redirect to home
+    if(!user && !localStorage.getItem("token")) {
+        return <Navigate to="/" replace />
     }
 
     if(!permittedRoles.includes(user?.userType)) {
-        return <Navigate to="/unauthorized" />
+        return <Navigate to="/unauthorized" replace />
     }
 
     return children

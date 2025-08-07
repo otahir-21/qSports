@@ -24,6 +24,7 @@ import { MdRemoveRedEye } from "react-icons/md";
 import { useSelector } from "react-redux";
 import { backendApi } from "../../../Apis/api";
 import { FaXTwitter } from "react-icons/fa6";
+import { validateEmail } from "../../../Utils/emailValidation";
 
 export default function Header() {
 
@@ -155,29 +156,30 @@ export default function Header() {
     const userDashboardRef = useRef(null);
     const searchDashboardRef = useRef(null);
 
-    // const handleClickOutside = (event) => {
-    //     if (
-    //         userDashboardRef.current &&
-    //         !userDashboardRef.current.contains(event.target)
-    //     ) {
-    //         handleOpenUserDashboard();
-    //     }
+    const handleClickOutside = (event) => {
+        if (
+            userDashboardRef.current &&
+            !userDashboardRef.current.contains(event.target) &&
+            !event.target.closest('.login_div') // Using the existing login_div class
+        ) {
+            setOpenUserDashboard(false);
+        }
     
-    //     if (
-    //         searchDashboardRef.current &&
-    //         !searchDashboardRef.current.contains(event.target)
-    //     ) {
-    //         handleOpenSerachDashboard();
-    //     }
-    // };
+        if (
+            searchDashboardRef.current &&
+            !searchDashboardRef.current.contains(event.target) &&
+            !event.target.closest('.search-btn')
+        ) {
+            setOpenSearchDashboard(false);
+        }
+    };
 
-
-    // useEffect(() => {
-    //     document.addEventListener("mousedown", handleClickOutside);
-    //         return () => {
-    //             document.removeEventListener("mousedown", handleClickOutside);
-    //         };
-    // }, [handleClickOutside]);
+    useEffect(() => {
+        document.addEventListener("mousedown", handleClickOutside);
+        return () => {
+            document.removeEventListener("mousedown", handleClickOutside);
+        };
+    }, []); // Remove handleClickOutside from dependencies since it's defined in component scope
 
     useEffect(() => {
         // Automatically close the alert after 5 seconds
@@ -207,8 +209,10 @@ export default function Header() {
     const errors = {}
 
     const validateErrors = () => {
-        if(form.username.trim().length === 0){
-            errors.username = "Username is Required"
+        // Use the new email validation
+        const emailValidation = validateEmail(form.username);
+        if (!emailValidation.isValid) {
+            errors.username = emailValidation.error;
         }
         if(form.password.trim().length === 0){
             errors.password = "Password is Required"
@@ -353,7 +357,6 @@ export default function Header() {
                 <div className="navbar_top">
                     <div className="left_ul">
                         <ul>
-                            <li className="call-us">Call Us : <a href="tel:+971566246705"><span>+971 566246705</span></a></li>
                             {/* <li className="contact-us">Contact Us</li> */}
                             <div className="social">
                                 <p className="social_head">Follow us On :</p>
@@ -372,7 +375,8 @@ export default function Header() {
                     </div>
                     <div className="right_ul">
                         <ul>
-                            <li><a href="/club-register"><p className="club-register">Register a new <span>Club</span></p></a></li>
+                            <li className="call-us">Call Us : <a href="tel:+971566246705"><span>+971 566246705</span></a></li>
+                            {/* <li><a href="/club-register"><p className="club-register">Register a new <span>Club</span></p></a></li> */}
                             <li className="contact-us"><a href="/contact-us">Contact Us</a></li>
                             {/* <li>Language: <span>EN</span></li> */}
                         </ul>
@@ -457,7 +461,7 @@ export default function Header() {
                         {/* <img src={logo} alt="logo"/> */}
                     </div>
                     <ul className="acc_details">
-                        <li onClick={() => {
+                        {/* <li onClick={() => {
                             // console.log("Navigating to account page");
                             if(user?.userType == "SuperAdmin") {
                                 navigate("/admin-account")
@@ -472,102 +476,114 @@ export default function Header() {
                             <div className="account">
                                 {user?.userType === "ClubAdmin" ? "Club Account" : user?.userType === "MemberUser" ? "My Account" : "Account"}
                             </div>
-                        </li>
+                        </li> */}
                         <li className="login_div" onClick={() => {handleOpenUserDashboard()}}>
                             {user ? <BiLogOut size={"30px"}/> : <BiLogIn size={"30px"}/>}
                             <div className="login">
-                                {user && localStorage.getItem("token") ? <span>{user.firstName} {user.lastName}</span> : <span>Hello, Log In</span>}
+                                <span>Register / Login</span>
+                                {/* {user && localStorage.getItem("token") ? <span>{user.firstName} {user.lastName}</span> : <span>Hello, Log In</span>} */}
                                 {user?.userType === "ClubAdmin" ? "Club Profile" : user?.userType === "MemberUser" ? "My Profile" : "Profile"}
                             </div>
                         </li>
                         {openUserDashboard && (
-                            (user && localStorage.getItem("token")) ? 
-                        (
-                            <div ref={userDashboardRef} className="user-dashboard">
-                                <div className="top">
-                                    {/* {(!user || clubAndBar?.image || userProfile?.ProfilePic )? <img src={addProfile} alt="user"/> : user?.userType === "ClubAdmin" ? <img src={clubAndBar?.image} alt="user"/> : user?.userType === "MemberUser" && <img src={userProfile?.ProfilePic} alt="user"/>} */}
-                                    <img src={addProfile} alt="user"/>
-                                    <h1>{user.firstName} {user.lastName}</h1>
-                                </div><hr className="hr-dashboard"/>
-                                <div className="details">
-                                    <ul>
-                                        {user.userType ==="SuperAdmin" ? (
-                                            adminDashboardNavigation.map((ele) => {
-                                                return(
-                                                    <li 
-                                                        className={selectedAdminDashboard === ele.section ? "active" : ""}
-                                                        onClick={() => {
-                                                            setSelectedAdminDashboard(ele.section)
-                                                            navigate("/admin-account")
-                                                        }}
-                                                    >{ele.title}</li>
-                                                )
-                                            })
+                            (user && localStorage.getItem("token") && (user.userType === "Admin" || user.userType === "SuperAdmin" || user.userType === "MemberUser")) ? (
+                                <div ref={userDashboardRef} className="login-dashboard after-login-dialog">
+                                    <div className="dialog-profile-row">
+                                        <span className="dialog-user-icon"><LuUserRound size={32} /></span>
+                                        <span className="dialog-user-name">{user?.firstName} {user?.lastName}</span>
+                                    </div>
+                                    <div className="dialog-divider" />
+                                    <div className="dialog-nav-list">
+                                        {(user.userType === "Admin" || user.userType === "SuperAdmin") ? (
+                                            adminDashboardNavigation.map((item) => (
+                                                <div
+                                                    key={item.id}
+                                                    className={`dialog-nav-item ${selectedAdminDashboard === item.section ? "active" : ""}`}
+                                                    onClick={() => {
+                                                        setSelectedAdminDashboard(item.section)
+                                                        navigate("/admin-account")
+                                                        handleOpenUserDashboard()
+                                                    }}
+                                                >
+                                                    {item.title}
+                                                </div>
+                                            ))
                                         ) : (
-                                            userDashboardNavigation.map((ele) => {
-                                                return(
-                                                    <li 
-                                                        className={selectedDashboard === ele.section ? "active" : ""}
-                                                        onClick={() => {
-                                                            setSelectedDashboard(ele.section)
-                                                            handleOpenUserDashboard()
-                                                            navigate("/account")
-                                                        }}
-                                                    >{ele.title}</li>
-                                                )
-                                            })
+                                            userDashboardNavigation.map((item) => (
+                                                <div
+                                                    key={item.id}
+                                                    className={`dialog-nav-item ${selectedDashboard === item.section ? "active" : ""}`}
+                                                    onClick={() => {
+                                                        setSelectedDashboard(item.section)
+                                                        navigate("/account")
+                                                        handleOpenUserDashboard()
+                                                    }}
+                                                >
+                                                    {item.title}
+                                                </div>
+                                            ))
                                         )}
-                                        {/* <li 
-                                            className={selectedDashboard === "dashboard" ? "active" : ""}
-                                            onClick={() => {
-                                                setSelectedDashboard("dashboard")
-                                                navigate("/account")
-                                            }}
-                                        >Dashboard</li>
-                                        <li 
-                                            className={selectedDashboard === "userProfile" ? "active" : ""}
-                                            onClick={() => {
-                                                setSelectedDashboard("userProfile")
-                                                navigate("/account")
-                                            }}
-                                        >Edit Profile</li>
-                                        <li 
-                                            className={selectedDashboard === "myEvents" ? "active" : ""}
-                                            onClick={() => {
-                                                setSelectedDashboard("myEvents")
-                                                navigate("/account")
-                                            }}
-                                        >My Events</li> */}
-                                    </ul>
-                                </div><hr className="hr-dashboard"/>
-                                <div className="button-div">
-                                    <button className="logout-btn" onClick={() => {
-                                        handleLogout()
-                                        navigate("/")
-                                        handleOpenUserDashboard()
-                                        localStorage.removeItem("token")
-                                        localStorage.removeItem("user")
-                                        setAlertMessage("Logout Successfully")
-                                        setAlertMessageColor("green")
-                                        }}>Logout</button>
+                                    </div>
+                                    <div className="dialog-divider" />
+                                    <div className="dialog-logout-row">
+                                        <button className="dialog-logout-btn" onClick={() => {
+                                            handleLogout()
+                                            handleOpenUserDashboard()
+                                        }}>
+                                            Logout
+                                        </button>
+                                    </div>
                                 </div>
-                            </div>
-                        ) : (
-                            <div ref={userDashboardRef} className="login-dashboard">
-                                <h1>Log In To Your Account</h1>
-                                <form onSubmit={handleFormSubmit}>
-                                    {serverErrors && <span className="from-errors">{serverErrors}</span>}
-                                    <input type="email" placeholder="Email" value={form.username} onChange={(e) => {setForm({ ...form, username: e.target.value })}}/>
-                                    {formErrors.username && <span className="from-errors">{formErrors.username}</span>}
-                                    <input type={showPassword ? "text" : "password"} placeholder="Password" value={form.password} onChange={(e) => {setForm({ ...form, password: e.target.value })}}/>
-                                    { showPassword ? <BiSolidHide onClick={() => {setShowPassword(!showPassword)}}/> : <MdRemoveRedEye onClick={() => {setShowPassword(!showPassword)}}/> }
-                                    {formErrors.password && <span className="from-errors">{formErrors.password}</span>}
-                                    <button className="login-btn">Log In</button>
-                                </form>
-                                <p>Don't have an account? <a href="/user-register">Register</a></p>
-                                <p className="club-register">Register a new <a href="/club-register">Club</a></p>
-                            </div>
-                        )
+                            ) : (user && localStorage.getItem("token") && user.userType === "ClubAdmin") ? (
+                                <div ref={userDashboardRef} className="login-dashboard after-login-dialog">
+                                    <div className="dialog-profile-row">
+                                        <span className="dialog-user-icon"><LuUserRound size={32} /></span>
+                                        <span className="dialog-user-name">{user?.firstName} {user?.lastName}</span>
+                                    </div>
+                                    <div className="dialog-divider" />
+                                    <div className="dialog-nav-list">
+                                        <div className="dialog-nav-item" onClick={() => {
+                                            navigate("/account")
+                                            handleOpenUserDashboard()
+                                        }}>Dashboard</div>
+                                        <div className="dialog-nav-item" onClick={() => {
+                                            navigate("/account")
+                                            handleOpenUserDashboard()
+                                        }}>Edit Profile</div>
+                                        <div className="dialog-nav-item" onClick={() => {
+                                            navigate("/account")
+                                            handleOpenUserDashboard()
+                                        }}>My Events</div>
+                                        <div className="dialog-nav-item" onClick={() => {
+                                            navigate("/account")
+                                            handleOpenUserDashboard()
+                                        }}>Reset Password</div>
+                                    </div>
+                                    <div className="dialog-divider" />
+                                    <div className="dialog-logout-row">
+                                        <button className="dialog-logout-btn" onClick={() => {
+                                            handleLogout()
+                                            handleOpenUserDashboard()
+                                        }}>
+                                            Logout
+                                        </button>
+                                    </div>
+                                </div>
+                            ) : (
+                                <div ref={userDashboardRef} className="login-dashboard">
+                                    <h1>Log In To Your Account</h1>
+                                    <form onSubmit={handleFormSubmit}>
+                                        {serverErrors && <span className="from-errors">{serverErrors}</span>}
+                                        <input type="email" placeholder="Email" value={form.username} onChange={(e) => {setForm({ ...form, username: e.target.value })}}/>
+                                        {formErrors.username && <span className="from-errors">{formErrors.username}</span>}
+                                        <input type={showPassword ? "text" : "password"} placeholder="Password" value={form.password} onChange={(e) => {setForm({ ...form, password: e.target.value })}}/>
+                                        { showPassword ? <BiSolidHide onClick={() => {setShowPassword(!showPassword)}}/> : <MdRemoveRedEye onClick={() => {setShowPassword(!showPassword)}}/> }
+                                        {formErrors.password && <span className="from-errors">{formErrors.password}</span>}
+                                        <button className="login-btn">Log In</button>
+                                    </form>
+                                    <p>Don't have an account? <a href="/register">Register</a></p>
+                                </div>
+                            )
                         )}
                     </ul>
                 </div>
